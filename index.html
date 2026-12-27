@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modern Market Ürün Kartı</title>
+  <style>
+    /* Tasarım Değişkenleri: Tüm renkleri buradan kolayca değiştirebilirsin */
+    :root {
+      --bg-page: #f4f6f8;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --accent: #2563eb;         /* Ana buton ve vurgu rengi */
+      --accent-hover: #1d4ed8;
+      --in-stock-bg: #dcfce7;    /* Stokta var arka plan */
+      --in-stock-text: #166534;  /* Stokta var yazı */
+      --out-stock-bg: #fee2e2;   /* Tükendi arka plan */
+      --out-stock-text: #991b1b; /* Tükendi yazı */
+      --border-color: #e5e7eb;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      --shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* Birden fazla ürün koyduğunda yan yana dizilmesi için Grid yapısı */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 24px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    /* Ana Ürün Kartı */
+    .product-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    /* Görsel Alanı */
+    .card-image-wrapper {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      background-color: #f9fafb;
+      overflow: hidden;
+    }
+
+    .card-image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .product-card:hover .card-image-wrapper img {
+      transform: scale(1.05);
+    }
+
+    /* Stok Durum Rozeti */
+    .stock-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      backdrop-filter: blur(4px);
+    }
+
+    .stock-badge.in-stock {
+      background-color: var(--in-stock-bg);
+      color: var(--in-stock-text);
+    }
+
+    .stock-badge.out-stock {
+      background-color: var(--out-stock-bg);
+      color: var(--out-stock-text);
+    }
+
+    /* İçerik Alanı */
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .product-category {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .product-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .product-short-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+      flex-grow: 1;
+    }
+
+    /* Alt Kısım (Fiyat ve Buton) */
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .product-price {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .detail-btn {
+      background-color: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .detail-btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* Detay Modalı (Açılır Pencere) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(3px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      max-width: 450px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      animation: modalFadeIn 0.25s ease;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      position: relative;
+      height: 220px;
+    }
+
+    .modal-header img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .modal-info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border-color);
+      font-size: 0.9rem;
+    }
+
+    .modal-info-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .modal-info-row span:last-child {
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="product-grid" id="productGrid">
+    <!-- Ürünler JS ile buraya otomatik eklenecek -->
+  </div>
+
+  <!-- Ürün Detay Penceresi (Modal) -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <img id="modalImg" src="" alt="Ürün Görseli">
+        <button class="close-btn" id="closeModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="product-category" id="modalCategory"></div>
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <p class="modal-desc" id="modalDesc"></p>
+        
+        <div class="modal-info-row">
+          <span>Stok Durumu</span>
+          <span id="modalStock"></span>
+        </div>
+        <div class="modal-info-row">
+          <span>Miktar / Gramaj</span>
+          <span id="modalWeight"></span>
+        </div>
+        <div class="modal-info-row" style="border-bottom: none;">
+          <span>Fiyat</span>
+          <span id="modalPrice" style="color: var(--accent);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Örnek ürün verileri (İleride bunları çoğaltabilir veya bir dosyadan çekebilirsin)
+    const products = [
+      {
+        id: 1,
+        name: "Doğal Sızma Zeytinyağı",
+        category: "Kahvaltılık & Gıda",
+        shortDesc: "Soğuk sıkım, yeni mahsul erken hasat zeytinyağı.",
+        fullDesc: "Bölgemizin en kaliteli zeytinlerinden soğuk sıkım yöntemiyle elde edilmiştir. Yemekler ve salatalar için uygundur. Marketimizde şu an taze olarak mevcuttur.",
+        price: "320 TL",
+        weight: "1 Litre",
+        inStock: true,
+        image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 2,
+        name: "Köy Tipi Tam Buğday Unu",
+        category: "Temel Gıda",
+        shortDesc: "Taş değirmende öğütülmüş katkısız doğal un.",
+        fullDesc: "Ekmek, börek ve hamur işleriniz için ideal, kepeği ayrılmamış yüksek lifli tam buğday unu. Kuru ve serin ortamda muhafaza edilmektedir.",
+        price: "75 TL",
+        weight: "2 Kg",
+        inStock: false,
+        image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80"
+      }
+    ];
+
+    const grid = document.getElementById('productGrid');
+    const modal = document.getElementById('detailModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    // Kartları ekrana bas
+    function renderProducts() {
+      grid.innerHTML = products.map(product => `
+        <article class="product-card">
+          <div class="card-image-wrapper">
+            <img src="${product.image}" alt="${product.name}">
+            <span class="stock-badge ${product.inStock ? 'in-stock' : 'out-stock'}">
+              ${product.inStock ? '● Stokta Var' : '● Tükendi'}
+            </span>
+          </div>
+          <div class="card-body">
+            <span class="product-category">${product.category}</span>
+            <h3 class="product-title">${product.name}</h3>
+            <p class="product-short-desc">${product.shortDesc}</p>
+            <div class="card-footer">
+              <span class="product-price">${product.price}</span>
+              <button class="detail-btn" onclick="openModal(${product.id})">Detaylar</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // Detay modalını aç
+    function openModal(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      document.getElementById('modalImg').src = product.image;
+      document.getElementById('modalCategory').textContent = product.category;
+      document.getElementById('modalTitle').textContent = product.name;
+      document.getElementById('modalDesc').textContent = product.fullDesc;
+      document.getElementById('modalWeight').textContent = product.weight;
+      document.getElementById('modalPrice').textContent = product.price;
+      
+      const stockEl = document.getElementById('modalStock');
+      stockEl.textContent = product.inStock ? 'Marketimizde Mevcut' : 'Şu an Tükendi';
+      stockEl.style.color = product.inStock ? '#166534' : '#991b1b';
+
+      modal.classList.add('active');
+    }
+
+    // Modalı kapatma işlemleri
+    closeModalBtn.addEventListener('click', () => modal.classList.remove('active'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('active');
+    });
+
+    renderProducts();
+  </script>
+</body>
+</html>
