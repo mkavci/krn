@@ -3,24 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Modern Market Ürün Kartı</title>
+  <title>Ürün Vitrini</title>
   <style>
-    /* Tasarım Değişkenleri: Tüm renkleri buradan kolayca değiştirebilirsin */
     :root {
-      --bg-page: #f4f6f8;
-      --card-bg: #ffffff;
-      --text-main: #1f2937;
-      --text-muted: #6b7280;
-      --accent: #2563eb;         /* Ana buton ve vurgu rengi */
-      --accent-hover: #1d4ed8;
-      --in-stock-bg: #dcfce7;    /* Stokta var arka plan */
-      --in-stock-text: #166534;  /* Stokta var yazı */
-      --out-stock-bg: #fee2e2;   /* Tükendi arka plan */
-      --out-stock-text: #991b1b; /* Tükendi yazı */
-      --border-color: #e5e7eb;
-      --radius: 16px;
-      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-      --shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.1);
+      --bg: #0f1216;
+      --surface: #181d24;
+      --surface-2: #222933;
+      --border: #2c3542;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;       /* 2. görseldeki sıcak sarı/amber vurgu */
+      --accent-hover: #d97706;
+      --danger: #ef4444;       /* İndirim rozeti */
+      --ok: #22c55e;           /* Stokta */
+      --no: #ef4444;           /* Tükendi */
+      --radius: 18px;
     }
 
     * {
@@ -31,356 +28,468 @@
     }
 
     body {
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      padding: 40px 20px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
+      padding: 20px 14px 40px;
     }
 
-    /* Birden fazla ürün koyduğunda yan yana dizilmesi için Grid yapısı */
-    .product-grid {
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Yatay Kaydırılabilir Kategori Filtreleri */
+    .filters {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+
+    .filter-btn {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: #111827;
+      border-color: var(--text);
+    }
+
+    /* Kart Grid Yapısı */
+    .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 24px;
-      width: 100%;
-      max-width: 900px;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
     }
 
-    /* Ana Ürün Kartı */
-    .product-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
+    /* Ana Kart */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
-      box-shadow: var(--shadow);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
       display: flex;
       flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #3f4b5c;
     }
 
-    .product-card:hover {
-      transform: translateY(-5px);
-      box-shadow: var(--shadow-hover);
-    }
-
-    /* Görsel Alanı */
-    .card-image-wrapper {
+    /* Görsel / İkon Alanı */
+    .media {
       position: relative;
-      width: 100%;
-      height: 200px;
-      background-color: #f9fafb;
+      height: 190px;
+      background: linear-gradient(180deg, #252c36 0%, #1c222b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
     }
-
-    .card-image-wrapper img {
+    .media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.4s ease;
+    }
+    .media svg {
+      width: 84px;
+      height: 84px;
+      color: var(--accent);
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.25));
     }
 
-    .product-card:hover .card-image-wrapper img {
-      transform: scale(1.05);
-    }
-
-    /* Stok Durum Rozeti */
-    .stock-badge {
+    /* Sol Üst Rozet (Yeni / İndirim) */
+    .badge {
       position: absolute;
       top: 12px;
-      right: 12px;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      backdrop-filter: blur(4px);
+      left: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111827;
+      background: var(--accent);
     }
-
-    .stock-badge.in-stock {
-      background-color: var(--in-stock-bg);
-      color: var(--in-stock-text);
-    }
-
-    .stock-badge.out-stock {
-      background-color: var(--out-stock-bg);
-      color: var(--out-stock-text);
+    .badge.discount {
+      background: var(--danger);
+      color: #fff;
     }
 
     /* İçerik Alanı */
-    .card-body {
-      padding: 20px;
+    .body {
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      flex-grow: 1;
+      flex: 1;
     }
 
-    .product-category {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      margin-bottom: 6px;
-    }
-
-    .product-title {
-      font-size: 1.15rem;
+    .brand {
+      font-size: 11px;
       font-weight: 700;
-      margin-bottom: 8px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .title {
+      font-size: 19px;
+      font-weight: 700;
       line-height: 1.3;
+      margin-bottom: 10px;
     }
 
-    .product-short-desc {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      line-height: 1.5;
+    /* Özellik Etiketleri (17 inç, 5x112, Siyah Mat vb.) */
+    .specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .spec-tag {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #d1d5db;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    /* Puan Satırı */
+    .rating {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .rating strong {
+      color: var(--accent);
+    }
+
+    /* Stok Durumu */
+    .stock {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
       margin-bottom: 16px;
-      flex-grow: 1;
     }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .stock.in { color: var(--ok); }
+    .stock.in .dot { background: var(--ok); box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); }
+    .stock.out { color: var(--no); }
+    .stock.out .dot { background: var(--no); }
 
-    /* Alt Kısım (Fiyat ve Buton) */
-    .card-footer {
+    /* Alt Alan (Fiyat + Detay Butonu) */
+    .footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-color);
+      align-items: flex-end;
+      gap: 10px;
     }
 
-    .product-price {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text-main);
+    .prices {
+      display: flex;
+      flex-direction: column;
+    }
+    .old-price {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .price {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
     }
 
     .detail-btn {
-      background-color: var(--accent);
-      color: #fff;
+      background: var(--accent);
+      color: #111827;
       border: none;
-      padding: 8px 16px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.2s ease;
+      transition: background 0.2s ease, transform 0.1s ease;
     }
+    .detail-btn:hover { background: var(--accent-hover); }
+    .detail-btn:active { transform: scale(0.97); }
 
-    .detail-btn:hover {
-      background-color: var(--accent-hover);
-    }
-
-    /* Detay Modalı (Açılır Pencere) */
+    /* Detay Penceresi (Modal) */
     .modal-overlay {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(3px);
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
       display: none;
-      justify-content: center;
       align-items: center;
-      padding: 20px;
-      z-index: 1000;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
     }
+    .modal-overlay.open { display: flex; }
 
-    .modal-overlay.active {
-      display: flex;
-    }
-
-    .modal-content {
-      background: var(--card-bg);
-      border-radius: var(--radius);
-      max-width: 450px;
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
       width: 100%;
+      max-width: 440px;
       overflow: hidden;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-      animation: modalFadeIn 0.25s ease;
+      animation: pop 0.2s ease;
     }
-
-    @keyframes modalFadeIn {
-      from { opacity: 0; transform: scale(0.95); }
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.94); }
       to { opacity: 1; transform: scale(1); }
     }
 
-    .modal-header {
+    .modal-head {
       position: relative;
-      height: 220px;
+      height: 170px;
+      background: linear-gradient(180deg, #252c36 0%, #1c222b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-
-    .modal-header img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .modal-head svg {
+      width: 76px;
+      height: 76px;
+      color: var(--accent);
     }
-
     .close-btn {
       position: absolute;
       top: 12px;
       right: 12px;
-      background: rgba(255, 255, 255, 0.9);
-      border: none;
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      font-size: 1.2rem;
+      border: 1px solid var(--border);
+      background: rgba(24, 29, 36, 0.9);
+      color: var(--text);
+      font-size: 20px;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-main);
     }
 
-    .modal-body {
-      padding: 24px;
-    }
-
-    .modal-title {
-      font-size: 1.3rem;
-      margin-bottom: 10px;
-    }
-
+    .modal-body { padding: 20px; }
     .modal-desc {
-      font-size: 0.95rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-      margin-bottom: 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 10px 0 16px;
     }
-
-    .modal-info-row {
+    .info-row {
       display: flex;
       justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px dashed var(--border-color);
-      font-size: 0.9rem;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 14px;
     }
-
-    .modal-info-row span:first-child {
-      color: var(--text-muted);
-    }
-
-    .modal-info-row span:last-child {
-      font-weight: 600;
+    .info-row span:first-child { color: var(--muted); }
+    .info-row span:last-child { font-weight: 600; }
+    .note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: center;
     }
   </style>
 </head>
 <body>
 
-  <div class="product-grid" id="productGrid">
-    <!-- Ürünler JS ile buraya otomatik eklenecek -->
+  <div class="container">
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
   </div>
 
-  <!-- Ürün Detay Penceresi (Modal) -->
-  <div class="modal-overlay" id="detailModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <img id="modalImg" src="" alt="Ürün Görseli">
-        <button class="close-btn" id="closeModalBtn">&times;</button>
+  <!-- Detay Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-box">
+      <div class="modal-head" id="mMedia">
+        <button class="close-btn" id="closeBtn">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="product-category" id="modalCategory"></div>
-        <h2 class="modal-title" id="modalTitle"></h2>
-        <p class="modal-desc" id="modalDesc"></p>
-        
-        <div class="modal-info-row">
+        <div class="brand" id="mBrand"></div>
+        <h2 class="title" id="mTitle" style="margin-bottom:4px;"></h2>
+        <p class="modal-desc" id="mDesc"></p>
+        <div id="mSpecs"></div>
+        <div class="info-row">
           <span>Stok Durumu</span>
-          <span id="modalStock"></span>
+          <span id="mStock"></span>
         </div>
-        <div class="modal-info-row">
-          <span>Miktar / Gramaj</span>
-          <span id="modalWeight"></span>
-        </div>
-        <div class="modal-info-row" style="border-bottom: none;">
+        <div class="info-row" style="border-bottom:none;">
           <span>Fiyat</span>
-          <span id="modalPrice" style="color: var(--accent);"></span>
+          <span id="mPrice" style="color:var(--accent); font-size:17px;"></span>
         </div>
+        <div class="note">Bu sitede online satış yapılmaz. Ürün bilgileri mağaza stok durumu içindir.</div>
       </div>
     </div>
   </div>
 
   <script>
-    // Örnek ürün verileri (İleride bunları çoğaltabilir veya bir dosyadan çekebilirsin)
+    const wheelIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/>
+      <path d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.6 5.6l4.8 4.8M13.6 13.6l4.8 4.8M18.4 5.6l-4.8 4.8M10.4 13.6l-4.8 4.8"/>
+    </svg>`;
+
+    const oilIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <path d="M7 4h6l3 3v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/>
+      <path d="M9 4V2h4v2M9 11h4"/>
+    </svg>`;
+
     const products = [
       {
         id: 1,
-        name: "Doğal Sızma Zeytinyağı",
-        category: "Kahvaltılık & Gıda",
-        shortDesc: "Soğuk sıkım, yeni mahsul erken hasat zeytinyağı.",
-        fullDesc: "Bölgemizin en kaliteli zeytinlerinden soğuk sıkım yöntemiyle elde edilmiştir. Yemekler ve salatalar için uygundur. Marketimizde şu an taze olarak mevcuttur.",
-        price: "320 TL",
-        weight: "1 Litre",
+        category: "Jant",
+        brand: "RAPİD WHEELS",
+        title: "Alüminyum Jant 17 inç 4lü Set",
+        specs: ["17 inç", "5x112", "Siyah Mat"],
+        rating: "4.8",
+        reviews: "126",
+        badge: "Yeni",
+        badgeType: "new",
+        oldPrice: "16.500 ₺",
+        price: "14.900 ₺",
         inStock: true,
-        image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80"
+        desc: "Hafif alaşımlı, siyah mat kaplama 4'lü jant seti. Mağazamızda mevcut olup doğrudan inceleyebilirsiniz.",
+        icon: wheelIcon
       },
       {
         id: 2,
-        name: "Köy Tipi Tam Buğday Unu",
-        category: "Temel Gıda",
-        shortDesc: "Taş değirmende öğütülmüş katkısız doğal un.",
-        fullDesc: "Ekmek, börek ve hamur işleriniz için ideal, kepeği ayrılmamış yüksek lifli tam buğday unu. Kuru ve serin ortamda muhafaza edilmektedir.",
-        price: "75 TL",
-        weight: "2 Kg",
-        inStock: false,
-        image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80"
+        category: "Yağ ve Filtre",
+        brand: "MOTUL",
+        title: "5W-30 Tam Sentetik Motor Yağı",
+        specs: ["5 Litre", "Benzin / Dizel", "API SP"],
+        rating: "4.9",
+        reviews: "84",
+        badge: "%15 İndirim",
+        badgeType: "discount",
+        oldPrice: "1.650 ₺",
+        price: "1.400 ₺",
+        inStock: true,
+        desc: "Yeni nesil motorlar için yüksek koruma sağlayan tam sentetik motor yağı. Raflarımızda hazır bulunmaktadır.",
+        icon: oilIcon
       }
     ];
 
-    const grid = document.getElementById('productGrid');
-    const modal = document.getElementById('detailModal');
-    const closeModalBtn = document.getElementById('closeModalBtn');
+    const categories = ["Tümü", "Jant", "Yağ ve Filtre", "Fren", "Aksesuar"];
+    let activeCategory = "Tümü";
 
-    // Kartları ekrana bas
+    const filtersEl = document.getElementById("filters");
+    const gridEl = document.getElementById("grid");
+    const modal = document.getElementById("modal");
+
+    function renderFilters() {
+      filtersEl.innerHTML = categories.map(cat => `
+        <button class="filter-btn ${cat === activeCategory ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</button>
+      `).join("");
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderFilters();
+      renderProducts();
+    }
+
     function renderProducts() {
-      grid.innerHTML = products.map(product => `
-        <article class="product-card">
-          <div class="card-image-wrapper">
-            <img src="${product.image}" alt="${product.name}">
-            <span class="stock-badge ${product.inStock ? 'in-stock' : 'out-stock'}">
-              ${product.inStock ? '● Stokta Var' : '● Tükendi'}
-            </span>
+      const list = activeCategory === "Tümü"
+        ? products
+        : products.filter(p => p.category === activeCategory);
+
+      if (!list.length) {
+        gridEl.innerHTML = `<p style="color:var(--muted); padding:20px 0;">Bu kategoride henüz ürün eklenmedi.</p>`;
+        return;
+      }
+
+      gridEl.innerHTML = list.map(p => `
+        <article class="card">
+          <div class="media">
+            ${p.badge ? `<span class="badge ${p.badgeType === 'discount' ? 'discount' : ''}">${p.badge}</span>` : ''}
+            ${p.icon}
           </div>
-          <div class="card-body">
-            <span class="product-category">${product.category}</span>
-            <h3 class="product-title">${product.name}</h3>
-            <p class="product-short-desc">${product.shortDesc}</p>
-            <div class="card-footer">
-              <span class="product-price">${product.price}</span>
-              <button class="detail-btn" onclick="openModal(${product.id})">Detaylar</button>
+          <div class="body">
+            <div class="brand">${p.brand}</div>
+            <h3 class="title">${p.title}</h3>
+            <div class="specs">
+              ${p.specs.map(s => `<span class="spec-tag">${s}</span>`).join("")}
+            </div>
+            <div class="rating">
+              <strong>★ ${p.rating}</strong> <span>(${p.reviews} yorum)</span>
+            </div>
+            <div class="stock ${p.inStock ? 'in' : 'out'}">
+              <span class="dot"></span> ${p.inStock ? 'Stokta' : 'Tükendi'}
+            </div>
+            <div class="footer">
+              <div class="prices">
+                ${p.oldPrice ? `<span class="old-price">${p.oldPrice}</span>` : ''}
+                <span class="price">${p.price}</span>
+              </div>
+              <button class="detail-btn" onclick="openModal(${p.id})">Detayı gör</button>
             </div>
           </div>
         </article>
-      `).join('');
+      `).join("");
     }
 
-    // Detay modalını aç
     function openModal(id) {
-      const product = products.find(p => p.id === id);
-      if (!product) return;
+      const p = products.find(x => x.id === id);
+      if (!p) return;
 
-      document.getElementById('modalImg').src = product.image;
-      document.getElementById('modalCategory').textContent = product.category;
-      document.getElementById('modalTitle').textContent = product.name;
-      document.getElementById('modalDesc').textContent = product.fullDesc;
-      document.getElementById('modalWeight').textContent = product.weight;
-      document.getElementById('modalPrice').textContent = product.price;
-      
-      const stockEl = document.getElementById('modalStock');
-      stockEl.textContent = product.inStock ? 'Marketimizde Mevcut' : 'Şu an Tükendi';
-      stockEl.style.color = product.inStock ? '#166534' : '#991b1b';
+      const mMedia = document.getElementById("mMedia");
+      mMedia.innerHTML = `<button class="close-btn" id="closeBtn">&times;</button>${p.icon}`;
+      document.getElementById("closeBtn").onclick = () => modal.classList.remove("open");
 
-      modal.classList.add('active');
+      document.getElementById("mBrand").textContent = p.brand;
+      document.getElementById("mTitle").textContent = p.title;
+      document.getElementById("mDesc").textContent = p.desc;
+      document.getElementById("mPrice").textContent = p.price;
+
+      const stockEl = document.getElementById("mStock");
+      stockEl.textContent = p.inStock ? "Mağazada Mevcut" : "Tükendi";
+      stockEl.style.color = p.inStock ? "var(--ok)" : "var(--no)";
+
+      document.getElementById("mSpecs").innerHTML = `
+        <div class="info-row"><span>Kategori</span><span>${p.category}</span></div>
+        <div class="info-row"><span>Özellikler</span><span>${p.specs.join(" • ")}</span></div>
+      `;
+
+      modal.classList.add("open");
     }
 
-    // Modalı kapatma işlemleri
-    closeModalBtn.addEventListener('click', () => modal.classList.remove('active'));
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.remove('active');
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
     });
 
+    renderFilters();
     renderProducts();
   </script>
 </body>
